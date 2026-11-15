@@ -1,6 +1,6 @@
 # Samery QR
 
-A Python command-line tool that reads QR codes from images. It prints the decoded text locally, one result per line in text mode, without opening any links.
+A Python command-line tool that reads QR codes from images. It prints decoded text locally without opening any links. Text mode separates results with newlines. Use `--json` to distinguish separate results from line breaks inside a single QR code.
 
 ## Setup
 
