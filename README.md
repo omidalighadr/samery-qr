@@ -59,6 +59,15 @@ samery-qr --json path/to/image.png
 
 Errors still use standard error and the same exit codes.
 
+### Count QR codes
+
+```sh
+samery-qr --count path/to/image.png
+```
+
+Count mode prints a number and succeeds for any readable image, including a
+count of zero. It can read from a pipe and cannot be combined with `--json`.
+
 ### Save the decoded text
 
 Quote paths that contain spaces. Use shell redirection to save the decoded text to a file:

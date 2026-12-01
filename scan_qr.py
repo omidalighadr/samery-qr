@@ -20,7 +20,9 @@ def decode_qr(source: str | Path | BinaryIO) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('image', help='image path, or - to read image bytes from standard input')
-    parser.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
+    output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
     args = parser.parse_args()
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
@@ -28,6 +30,9 @@ def main() -> int:
     except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
         print(f'Could not read the image: {error}', file=sys.stderr)
         return 2
+    if args.count:
+        print(len(payloads))
+        return 0
     if not payloads:
         print('No readable QR code found.', file=sys.stderr)
         return 1

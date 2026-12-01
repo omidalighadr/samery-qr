@@ -95,6 +95,17 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(result.stdout, b'')
         self.assertIn(b'Could not read the image', result.stderr)
 
+    def test_count_is_successful_for_a_readable_image_with_or_without_a_code(self):
+        for image, expected in ((self.png, '1\n'), (self.blank, '0\n')):
+            with self.subTest(image=image.name):
+                result = self.run_cli('--count', image)
+                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, expected, ''))
+
+    def test_count_and_json_are_mutually_exclusive(self):
+        result = self.run_cli('--count', '--json', self.png)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, '')
+
     def test_image_without_qr(self):
         result = self.run_cli('--json', self.blank)
         self.assertEqual(result.returncode, 1)
