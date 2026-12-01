@@ -1,3 +1,4 @@
+from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
@@ -7,6 +8,8 @@ import unittest
 
 from PIL import Image
 import zxingcpp
+
+from scan_qr import decode_qr
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scan_qr.py'
@@ -42,6 +45,13 @@ class ScanQRTests(unittest.TestCase):
             [sys.executable, '-B', str(SCRIPT), *map(str, args)],
             capture_output=True, encoding='utf-8', timeout=15,
         )
+
+    def test_decode_qr_supports_paths_and_caller_owned_streams(self):
+        self.assertEqual(decode_qr(self.png), [PAYLOAD])
+        with BytesIO(self.png.read_bytes()) as source:
+            self.assertEqual(decode_qr(source), [PAYLOAD])
+            self.assertFalse(source.closed)
+        self.assertEqual(decode_qr(self.blank), [])
 
     def test_png_text_output(self):
         result = self.run_cli(self.png)

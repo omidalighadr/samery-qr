@@ -1,10 +1,20 @@
 """Read QR text locally without following any embedded links."""
 import argparse
 import json
+from pathlib import Path
 import sys
+from typing import BinaryIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 import zxingcpp
+
+
+def decode_qr(source: str | Path | BinaryIO) -> list[str]:
+    """Decode QR payloads from a local image path or a readable image stream."""
+    with Image.open(source) as image:
+        with ImageOps.exif_transpose(image).convert('RGB') as pixels:
+            codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+    return [code.text for code in codes]
 
 
 def main() -> int:
@@ -14,16 +24,13 @@ def main() -> int:
     args = parser.parse_args()
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
-        with Image.open(image_input) as source:
-            image = ImageOps.exif_transpose(source).convert('RGB')
-        codes = zxingcpp.read_barcodes(image, formats=zxingcpp.BarcodeFormat.QRCode)
+        payloads = decode_qr(image_input)
     except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
         print(f'Could not read the image: {error}', file=sys.stderr)
         return 2
-    if not codes:
+    if not payloads:
         print('No readable QR code found.', file=sys.stderr)
         return 1
-    payloads = [code.text for code in codes]
     if args.json:
         print(json.dumps(payloads, ensure_ascii=False))
     else:

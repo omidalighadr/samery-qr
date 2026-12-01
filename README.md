@@ -72,6 +72,19 @@ If no code is found, try the original image or crop around the QR code while kee
 Uses Pillow for image loading and ZXing-C++ for QR decoding. The small CLI workflow was inspired by [unqr](https://github.com/xeptore/unqr).
 
 
+## Python API
+
+```python
+from scan_qr import decode_qr
+
+for text in decode_qr("photo.png"):
+    print(text)
+```
+
+`decode_qr` also accepts an open binary stream. It returns an empty list when
+a valid image contains no readable QR code and raises an image loading error
+when the input cannot be opened.
+
 ## Development checks
 
 ```sh
