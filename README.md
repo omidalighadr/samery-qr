@@ -68,6 +68,12 @@ samery-qr --count path/to/image.png
 Count mode prints a number and succeeds for any readable image, including a
 count of zero. It can read from a pipe and cannot be combined with `--json`.
 
+### Require a single result
+
+Use `--require-single` when a script needs exactly one QR code. If there are
+zero or multiple results, it exits with code 1 and leaves stdout empty. This
+works with text, JSON and count output.
+
 ### Save the decoded text
 
 Quote paths that contain spaces. Use shell redirection to save the decoded text to a file:

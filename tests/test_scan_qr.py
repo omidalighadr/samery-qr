@@ -86,6 +86,10 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(result.stderr, '')
         self.assertCountEqual(json.loads(result.stdout), payloads)
 
+        strict = self.run_cli('--json', '--require-single', path)
+        self.assertEqual((strict.returncode, strict.stdout), (1, ''))
+        self.assertIn('Found 2.', strict.stderr)
+
     def test_invalid_image_from_pipe_uses_stderr(self):
         result = subprocess.run(
             [sys.executable, '-B', str(SCRIPT), '--json', '-'],
@@ -105,6 +109,14 @@ class ScanQRTests(unittest.TestCase):
         result = self.run_cli('--count', '--json', self.png)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, '')
+
+    def test_require_single_allows_one_result_and_rejects_zero(self):
+        one = self.run_cli('--require-single', '--json', self.png)
+        self.assertEqual(one.returncode, 0)
+        self.assertEqual(json.loads(one.stdout), [PAYLOAD])
+        none = self.run_cli('--require-single', '--count', self.blank)
+        self.assertEqual((none.returncode, none.stdout), (1, ''))
+        self.assertIn('Found 0.', none.stderr)
 
     def test_image_without_qr(self):
         result = self.run_cli('--json', self.blank)

@@ -23,6 +23,7 @@ def main() -> int:
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
+    parser.add_argument('--require-single', action='store_true', help='require exactly one readable code')
     args = parser.parse_args()
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
@@ -30,6 +31,9 @@ def main() -> int:
     except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
         print(f'Could not read the image: {error}', file=sys.stderr)
         return 2
+    if args.require_single and len(payloads) != 1:
+        print(f'Expected one readable QR code. Found {len(payloads)}.', file=sys.stderr)
+        return 1
     if args.count:
         print(len(payloads))
         return 0
