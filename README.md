@@ -57,7 +57,9 @@ samery-qr --json path/to/image.png
 ["https://example.com/qr"]
 ```
 
-Errors still use standard error and the same exit codes.
+Errors still use standard error and the same exit codes. On `main`, add
+`--allow-empty` with `--json` to return `[]` and exit 0 for a readable
+image without QR codes. It still reports unreadable files as errors.
 
 ### Count QR codes
 
