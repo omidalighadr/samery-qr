@@ -17,14 +17,14 @@ def decode_qr(source: str | Path | BinaryIO) -> list[str]:
     return [code.text for code in codes]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('image', help='image path, or - to read image bytes from standard input')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
     parser.add_argument('--require-single', action='store_true', help='require exactly one readable code')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
         payloads = decode_qr(image_input)
