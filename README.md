@@ -111,6 +111,12 @@ Wi-Fi configuration, or arbitrary text. Inspect the result before passing it
 to a browser or another program. QR text printed to a terminal can also
 contain control characters. Use JSON mode when recording arbitrary payloads.
 
+### Read only the first frame
+
+The CLI opens one image frame per invocation. For an animated GIF or a
+multi-page image, export the intended frame as PNG and pass that PNG to
+the scanner. Exporting a frame also makes its orientation easier to check.
+
 ## Python API
 
 ```python
