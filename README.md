@@ -143,6 +143,14 @@ with open("photo.png", "rb") as source:
     payloads = decode_qr(source)
 ```
 
+### Diagnose a failed scan
+
+| Result | What to check |
+| --- | --- |
+| Exit 1, no readable QR | Try an uncropped image with the contrast and white border intact. |
+| Exit 1, expected one code | Use `--count` to see how many codes the image contains. |
+| Exit 2, image could not be read | Check file permissions, image integrity, and whether a pipe delivered image bytes. |
+
 ## Development checks
 
 ```sh
