@@ -24,7 +24,10 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
     parser.add_argument('--require-single', action='store_true', help='require exactly one readable code')
+    parser.add_argument('--allow-empty', action='store_true', help='return an empty array in JSON mode')
     args = parser.parse_args(argv)
+    if args.allow_empty and (not args.json or args.require_single):
+        parser.error('--allow-empty requires --json without --require-single')
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
         payloads = decode_qr(image_input)
@@ -37,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.count:
         print(len(payloads))
         return 0
-    if not payloads:
+    if not payloads and not args.allow_empty:
         print('No readable QR code found.', file=sys.stderr)
         return 1
     if args.json:

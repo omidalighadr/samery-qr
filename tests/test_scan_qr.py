@@ -118,6 +118,15 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((none.returncode, none.stdout), (1, ''))
         self.assertIn('Found 0.', none.stderr)
 
+    def test_allow_empty_emits_an_empty_json_array(self):
+        result = self.run_cli('--json', '--allow-empty', self.blank)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '[]\n', ''))
+
+    def test_allow_empty_requires_json_without_single_result_mode(self):
+        for flags in (('--allow-empty',), ('--allow-empty', '--json', '--require-single')):
+            with self.subTest(flags=flags):
+                self.assertEqual(self.run_cli(*flags, self.blank).returncode, 2)
+
     def test_image_without_qr(self):
         result = self.run_cli('--json', self.blank)
         self.assertEqual(result.returncode, 1)
