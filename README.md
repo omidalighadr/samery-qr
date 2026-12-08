@@ -135,7 +135,13 @@ for text in decode_qr("photo.png"):
 
 `decode_qr` also accepts an open binary stream. It returns an empty list when
 a valid image contains no readable QR code and raises an image loading error
-when the input cannot be opened.
+when the input cannot be opened. The caller retains ownership of a binary
+stream, so close it in the usual way:
+
+```python
+with open("photo.png", "rb") as source:
+    payloads = decode_qr(source)
+```
 
 ## Development checks
 
