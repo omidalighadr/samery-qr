@@ -117,6 +117,13 @@ The CLI opens one image frame per invocation. For an animated GIF or a
 multi-page image, export the intended frame as PNG and pass that PNG to
 the scanner. Exporting a frame also makes its orientation easier to check.
 
+### Handle multiple detected codes
+
+With several visible QR codes, use JSON for the individual payloads and
+`--count` when you only need the number of detections. If two printed codes
+contain the same text, detection count and distinct payload count can differ.
+Avoid assuming that results follow the visual reading order.
+
 ## Python API
 
 ```python
