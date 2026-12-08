@@ -12,7 +12,7 @@ import zxingcpp
 def decode_qr(source: str | Path | BinaryIO) -> list[str]:
     """Decode QR payloads from a local image path or a readable image stream."""
     with Image.open(source) as image:
-        with ImageOps.exif_transpose(image).convert('RGB') as pixels:
+        with ImageOps.exif_transpose(image) as oriented, oriented.convert('RGB') as pixels:
             codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
     return [code.text for code in codes]
 
