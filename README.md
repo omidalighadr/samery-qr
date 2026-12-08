@@ -89,6 +89,21 @@ If no code is found, try the original image or crop around the QR code while kee
 Uses Pillow for image loading and ZXing-C++ for QR decoding. The small CLI workflow was inspired by [unqr](https://github.com/xeptore/unqr).
 
 
+### Preserve an existing result file
+
+The shell opens and truncates a redirected file before starting the scanner.
+To keep a previous result when a scan fails, write to a temporary file and move
+it after the command exits successfully.
+
+```sh
+result=$(mktemp ./qr-result.XXXXXX) || exit 1
+if samery-qr --json image.png > "$result"; then
+  mv "$result" decoded.json
+else
+  rm -f "$result"
+fi
+```
+
 ## Python API
 
 ```python
