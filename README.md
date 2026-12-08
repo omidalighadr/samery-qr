@@ -104,6 +104,13 @@ else
 fi
 ```
 
+### Separate scanning from opening a link
+
+The scanner only decodes text. A payload can contain a URL, contact info, a
+Wi-Fi configuration, or arbitrary text. Inspect the result before passing it
+to a browser or another program. QR text printed to a terminal can also
+contain control characters. Use JSON mode when recording arbitrary payloads.
+
 ## Python API
 
 ```python
