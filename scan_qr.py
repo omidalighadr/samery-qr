@@ -25,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
     parser.add_argument('--require-single', action='store_true', help='require exactly one readable code')
     parser.add_argument('--allow-empty', action='store_true', help='return an empty array in JSON mode')
+    parser.add_argument('--unique', action='store_true', help='keep the first result for each distinct payload')
     args = parser.parse_args(argv)
     if args.allow_empty and (not args.json or args.require_single):
         parser.error('--allow-empty requires --json without --require-single')
@@ -37,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.require_single and len(payloads) != 1:
         print(f'Expected one readable QR code. Found {len(payloads)}.', file=sys.stderr)
         return 1
+    if args.unique:
+        payloads = list(dict.fromkeys(payloads))
     if args.count:
         print(len(payloads))
         return 0

@@ -109,6 +109,18 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(result.stdout, b'')
         self.assertIn(b'Could not read the image', result.stderr)
 
+    def test_unique_combines_repeated_payloads_after_checking_the_detection_count(self):
+        code = self.qr_image(PAYLOAD)
+        canvas = Image.new('L', (code.width * 2 + 64, code.height), 255)
+        canvas.paste(code, (0, 0))
+        canvas.paste(code, (code.width + 64, 0))
+        path = self.directory / 'repeated.png'
+        canvas.save(path)
+        self.assertEqual(self.run_cli('--count', path).stdout, '2\n')
+        self.assertEqual(self.run_cli('--count', '--unique', path).stdout, '1\n')
+        strict = self.run_cli('--require-single', '--unique', path)
+        self.assertEqual(strict.returncode, 1)
+
     def test_count_is_successful_for_a_readable_image_with_or_without_a_code(self):
         for image, expected in ((self.png, '1\n'), (self.blank, '0\n')):
             with self.subTest(image=image.name):
