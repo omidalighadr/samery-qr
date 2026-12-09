@@ -18,7 +18,10 @@ def decode_qr(source: str | Path | BinaryIO) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog='Exit codes are 0 for success, 1 for an unmet QR requirement, and 2 for input or usage errors.',
+    )
     parser.add_argument('image', help='image path, or - to read image bytes from standard input')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
