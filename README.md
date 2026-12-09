@@ -124,6 +124,20 @@ With several visible QR codes, use JSON for the individual payloads and
 contain the same text, detection count and distinct payload count can differ.
 Avoid assuming that results follow the visual reading order.
 
+### Count distinct payloads
+
+The source on `main` supports `--unique` with text, JSON, or count output.
+It preserves the first detection of each payload. The single-code check
+still applies to the number of codes in the image.
+
+```sh
+samery-qr --count --unique label-sheet.png
+samery-qr --json --unique label-sheet.png
+```
+
+In JSON output, a reader configured for ASCII can still recover Unicode
+payloads by decoding the JSON escape sequences.
+
 ## Python API
 
 ```python
