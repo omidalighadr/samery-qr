@@ -1,5 +1,6 @@
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -60,6 +61,15 @@ class ScanQRTests(unittest.TestCase):
 
     def test_rotated_jpeg_json_output(self):
         result = self.run_cli('--json', self.jpeg)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [PAYLOAD])
+
+    def test_json_preserves_unicode_in_an_ascii_pipeline(self):
+        result = subprocess.run(
+            [sys.executable, '-B', str(SCRIPT), '--json', str(self.png)],
+            capture_output=True, encoding='ascii', timeout=15,
+            env={**os.environ, 'PYTHONIOENCODING': 'ascii'},
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [PAYLOAD])
 

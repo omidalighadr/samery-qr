@@ -44,7 +44,13 @@ def main(argv: list[str] | None = None) -> int:
         print('No readable QR code found.', file=sys.stderr)
         return 1
     if args.json:
-        print(json.dumps(payloads, ensure_ascii=False))
+        serialized = json.dumps(payloads, ensure_ascii=False)
+        if sys.stdout.encoding:
+            try:
+                serialized.encode(sys.stdout.encoding)
+            except UnicodeEncodeError:
+                serialized = json.dumps(payloads)
+        print(serialized)
     else:
         print("\n".join(payloads))
     return 0
