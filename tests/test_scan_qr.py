@@ -82,6 +82,14 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (2, ''))
         self.assertIn('Use --json', result.stderr)
 
+    def test_expect_text_requires_an_exact_match_without_echoing_mismatches(self):
+        matched = self.run_cli('--json', '--expect-text', PAYLOAD, self.png)
+        self.assertEqual(matched.returncode, 0)
+        self.assertEqual(json.loads(matched.stdout), [PAYLOAD])
+        mismatched = self.run_cli('--count', '--expect-text', PAYLOAD + ' ', self.png)
+        self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ''))
+        self.assertNotIn(PAYLOAD, mismatched.stderr)
+
     def test_image_from_pipe(self):
         result = subprocess.run(
             [sys.executable, '-B', str(SCRIPT), '--json', '-'],
