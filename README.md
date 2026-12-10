@@ -138,6 +138,19 @@ samery-qr --json --unique label-sheet.png
 In JSON output, a reader configured for ASCII can still recover Unicode
 payloads by decoding the JSON escape sequences.
 
+### Verify a label against its intended destination
+
+The source on `main` supports `--expect-text`. It succeeds when a decoded
+payload exactly matches the supplied value, including letter case and spaces.
+Combine it with `--require-single` when the label should contain one code.
+
+```sh
+samery-qr --require-single --expect-text "https://example.com/qr" label.png
+```
+
+A missing match exits with code 1. If your terminal cannot encode a decoded
+payload, use `--json` to read it as escaped Unicode.
+
 ## Python API
 
 ```python
