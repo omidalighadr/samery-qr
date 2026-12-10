@@ -58,7 +58,11 @@ def main(argv: list[str] | None = None) -> int:
                 serialized = json.dumps(payloads)
         print(serialized)
     else:
-        print("\n".join(payloads))
+        try:
+            print("\n".join(payloads))
+        except UnicodeEncodeError:
+            print("This output encoding cannot represent the QR text. Use --json.", file=sys.stderr)
+            return 2
     return 0
 
 

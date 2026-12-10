@@ -73,6 +73,15 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [PAYLOAD])
 
+    def test_text_output_reports_unrepresentable_unicode(self):
+        result = subprocess.run(
+            [sys.executable, '-B', str(SCRIPT), str(self.png)],
+            capture_output=True, encoding='ascii', timeout=15,
+            env={**os.environ, 'PYTHONIOENCODING': 'ascii'},
+        )
+        self.assertEqual((result.returncode, result.stdout), (2, ''))
+        self.assertIn('Use --json', result.stderr)
+
     def test_image_from_pipe(self):
         result = subprocess.run(
             [sys.executable, '-B', str(SCRIPT), '--json', '-'],
