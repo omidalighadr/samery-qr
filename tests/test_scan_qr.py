@@ -100,6 +100,13 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ''))
         self.assertNotIn(PAYLOAD, mismatched.stderr)
 
+    def test_invalid_expected_file_keeps_json_output_empty(self):
+        expected = self.directory / 'expected.txt'
+        expected.write_bytes(b'\xff')
+        result = self.run_cli('--json', '--expect-file', expected, self.png)
+        self.assertEqual((result.returncode, result.stdout), (2, ''))
+        self.assertIn('UTF-8', result.stderr)
+
     def test_image_from_pipe(self):
         result = subprocess.run(
             [sys.executable, '-B', str(SCRIPT), '--json', '-'],
