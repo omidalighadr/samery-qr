@@ -90,6 +90,16 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ''))
         self.assertNotIn(PAYLOAD, mismatched.stderr)
 
+    def test_expected_payload_file_preserves_whitespace(self):
+        expected = self.directory / 'expected.txt'
+        expected.write_bytes(PAYLOAD.encode('utf-8'))
+        matched = self.run_cli('--count', '--expect-file', expected, self.png)
+        self.assertEqual((matched.returncode, matched.stdout), (0, '1\n'))
+        expected.write_bytes((PAYLOAD + '\n').encode('utf-8'))
+        mismatched = self.run_cli('--count', '--expect-file', expected, self.png)
+        self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ''))
+        self.assertNotIn(PAYLOAD, mismatched.stderr)
+
     def test_image_from_pipe(self):
         result = subprocess.run(
             [sys.executable, '-B', str(SCRIPT), '--json', '-'],

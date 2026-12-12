@@ -29,8 +29,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--require-single', action='store_true', help='require exactly one readable code')
     parser.add_argument('--allow-empty', action='store_true', help='return an empty array in JSON mode')
     parser.add_argument('--unique', action='store_true', help='keep the first result for each distinct payload')
-    parser.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
+    expected = parser.add_mutually_exclusive_group()
+    expected.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
+    expected.add_argument('--expect-file', type=Path, metavar='PATH', help='read the exact expected payload from a UTF-8 file')
     args = parser.parse_args(argv)
+    expected_text = args.expect_text
+    if args.expect_file is not None:
+        try:
+            expected_text = args.expect_file.read_bytes().decode('utf-8')
+        except (OSError, UnicodeError):
+            print('Could not read the expected payload as UTF-8.', file=sys.stderr)
+            return 2
     if args.allow_empty and (not args.json or args.require_single):
         parser.error('--allow-empty requires --json without --require-single')
     try:
@@ -42,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.require_single and len(payloads) != 1:
         print(f'Expected one readable QR code. Found {len(payloads)}.', file=sys.stderr)
         return 1
-    if args.expect_text is not None and args.expect_text not in payloads:
+    if expected_text is not None and expected_text not in payloads:
         print('The expected QR payload was not found.', file=sys.stderr)
         return 1
     if args.unique:
