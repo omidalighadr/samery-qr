@@ -184,6 +184,17 @@ with open("photo.png", "rb") as source:
 | Exit 1, expected one code | Use `--count` to see how many codes the image contains. |
 | Exit 2, image could not be read | Check file permissions, image integrity, and whether a pipe delivered image bytes. |
 
+### Pass a binary image stream from Python
+
+Open the image in binary mode and keep it open for the duration of decoding.
+
+```python
+from scan_qr import decode_qr
+
+with open("label.png", "rb") as image:
+    values = decode_qr(image)
+```
+
 ## Development checks
 
 ```sh
