@@ -107,6 +107,14 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (2, ''))
         self.assertIn('UTF-8', result.stderr)
 
+    def test_utf8_json_round_trips_control_characters_in_a_payload(self):
+        payload = 'line 1\nline 2\tquoted: "yes"'
+        image = self.directory / 'control-text.png'
+        self.qr_image(payload).save(image)
+        result = self.run_cli('--json', image)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [payload])
+
     def test_image_from_pipe(self):
         result = subprocess.run(
             [sys.executable, '-B', str(SCRIPT), '--json', '-'],
