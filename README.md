@@ -151,6 +151,12 @@ samery-qr --require-single --expect-text "https://example.com/qr" label.png
 A missing match exits with code 1. If your terminal cannot encode a decoded
 payload, use `--json` to read it as escaped Unicode.
 
+### Read the expected payload from a file
+
+Use `--expect-file expected.txt` on `main` to validate long or multiline payloads.
+The file must be UTF-8. Its contents are compared exactly, including any
+trailing newline. This keeps the expected value out of the command arguments.
+
 ## Python API
 
 ```python
