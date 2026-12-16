@@ -13,6 +13,11 @@ def decode_qr(source: str | Path | BinaryIO) -> list[str]:
     """Decode QR payloads from a local image path or a readable image stream."""
     with Image.open(source) as image:
         with ImageOps.exif_transpose(image) as oriented, oriented.convert('RGB') as pixels:
+            if oriented.has_transparency_data:
+                # Transparent pixels in exported QR images are usually their light background.
+                with oriented.convert('RGBA') as foreground, foreground.getchannel('A') as alpha:
+                    pixels.paste('white', (0, 0, *pixels.size))
+                    pixels.paste(foreground, mask=alpha)
             codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
     return [code.text for code in codes]
 

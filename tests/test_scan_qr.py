@@ -59,6 +59,14 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, PAYLOAD + '\n')
 
+    def test_reads_qr_with_a_transparent_background(self):
+        mask = self.qr_image(PAYLOAD).point(lambda value: 255 - value)
+        image = Image.new('RGBA', mask.size, 'black')
+        image.putalpha(mask)
+        path = self.directory / 'transparent-qr.png'
+        image.save(path)
+        self.assertEqual(decode_qr(path), [PAYLOAD])
+
     def test_rotated_jpeg_json_output(self):
         result = self.run_cli('--json', self.jpeg)
         self.assertEqual(result.returncode, 0, result.stderr)
