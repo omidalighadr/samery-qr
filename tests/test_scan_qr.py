@@ -1,4 +1,5 @@
-from io import BytesIO
+from contextlib import redirect_stderr
+from io import BytesIO, StringIO
 import json
 import os
 from pathlib import Path
@@ -6,11 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 import zxingcpp
 
-from scan_qr import decode_qr
+from scan_qr import decode_qr, main
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scan_qr.py'
@@ -127,6 +129,13 @@ class ScanQRTests(unittest.TestCase):
         result = self.run_cli('--json', image)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [payload])
+
+    def test_stdin_requires_a_pipe_or_redirection_in_a_terminal(self):
+        with patch('scan_qr.sys.stdin.isatty', return_value=True), redirect_stderr(StringIO()) as error:
+            with self.assertRaises(SystemExit) as result:
+                main(['--json', '-'])
+        self.assertEqual(result.exception.code, 2)
+        self.assertIn('Pipe or redirect an image', error.getvalue())
 
     def test_image_from_pipe(self):
         result = subprocess.run(

@@ -40,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.allow_empty and (not args.json or args.require_single):
         parser.error('--allow-empty requires --json without --require-single')
+    if args.image == '-' and sys.stdin.isatty():
+        parser.error('Pipe or redirect an image into standard input when using -')
     expected_text = args.expect_text
     if args.expect_file is not None:
         try:
