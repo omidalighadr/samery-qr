@@ -33,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
     expected.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
     expected.add_argument('--expect-file', type=Path, metavar='PATH', help='read the exact expected payload from a UTF-8 file')
     args = parser.parse_args(argv)
+    if args.allow_empty and (not args.json or args.require_single):
+        parser.error('--allow-empty requires --json without --require-single')
     expected_text = args.expect_text
     if args.expect_file is not None:
         try:
@@ -40,8 +42,6 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, UnicodeError):
             print('Could not read the expected payload as UTF-8.', file=sys.stderr)
             return 2
-    if args.allow_empty and (not args.json or args.require_single):
-        parser.error('--allow-empty requires --json without --require-single')
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
         payloads = decode_qr(image_input)

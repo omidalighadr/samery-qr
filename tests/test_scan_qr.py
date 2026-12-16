@@ -191,6 +191,11 @@ class ScanQRTests(unittest.TestCase):
             with self.subTest(flags=flags):
                 self.assertEqual(self.run_cli(*flags, self.blank).returncode, 2)
 
+    def test_invalid_empty_mode_precedes_reading_expected_file(self):
+        result = self.run_cli('--allow-empty', '--expect-file', self.directory / 'missing.txt', self.png)
+        self.assertEqual((result.returncode, result.stdout), (2, ''))
+        self.assertIn('--allow-empty requires --json', result.stderr)
+
     def test_image_without_qr(self):
         result = self.run_cli('--json', self.blank)
         self.assertEqual(result.returncode, 1)
