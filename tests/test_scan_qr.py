@@ -100,6 +100,11 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ''))
         self.assertNotIn(PAYLOAD, mismatched.stderr)
 
+    def test_missing_expected_file_reports_a_file_access_error(self):
+        result = self.run_cli('--json', '--expect-file', self.directory / 'missing.txt', self.png)
+        self.assertEqual((result.returncode, result.stdout), (2, ''))
+        self.assertIn('Could not open the expected payload file', result.stderr)
+
     def test_invalid_expected_file_keeps_json_output_empty(self):
         expected = self.directory / 'expected.txt'
         expected.write_bytes(b'\xff')

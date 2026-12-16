@@ -39,7 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.expect_file is not None:
         try:
             expected_text = args.expect_file.read_bytes().decode('utf-8')
-        except (OSError, UnicodeError):
+        except OSError:
+            print('Could not open the expected payload file. Check its path and permissions.', file=sys.stderr)
+            return 2
+        except UnicodeError:
             print('Could not read the expected payload as UTF-8.', file=sys.stderr)
             return 2
     try:
