@@ -42,8 +42,11 @@ PNG and JPEG work, including rotated images. Output goes to standard output; err
 Pass `-` to read image bytes from standard input. This works with `--json` too:
 
 ```sh
-cat "photos/QR code.jpg" | samery-qr --json -
+samery-qr --json - < "photos/QR code.jpg"
 ```
+
+The `-` argument expects image bytes from a pipe or redirection. For a file
+already on disk, pass the path directly, as in `samery-qr --json "QR code.jpg"`.
 
 ### JSON output
 
