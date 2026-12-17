@@ -202,6 +202,15 @@ class ScanQRTests(unittest.TestCase):
                 result = self.run_cli('--count', image)
                 self.assertEqual((result.returncode, result.stdout, result.stderr), (0, expected, ''))
 
+    def test_expect_count_handles_empty_and_nonempty_images(self):
+        blank = self.run_cli('--count', '--expect-count', '0', self.blank)
+        self.assertEqual((blank.returncode, blank.stdout), (0, '0\n'))
+        blank_json = self.run_cli('--json', '--expect-count', '0', self.blank)
+        self.assertEqual((blank_json.returncode, blank_json.stdout), (0, '[]\n'))
+        mismatch = self.run_cli('--json', '--expect-count', '2', self.png)
+        self.assertEqual((mismatch.returncode, mismatch.stdout), (1, ''))
+        self.assertIn('Found 1.', mismatch.stderr)
+
     def test_count_and_json_are_mutually_exclusive(self):
         result = self.run_cli('--count', '--json', self.png)
         self.assertEqual(result.returncode, 2)

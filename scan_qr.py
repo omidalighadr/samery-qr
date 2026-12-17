@@ -32,13 +32,17 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
     output.add_argument('--null', action='store_true', help='write UTF-8 payloads separated by NUL bytes')
-    parser.add_argument('--require-single', action='store_true', help='require exactly one readable code')
+    required_count = parser.add_mutually_exclusive_group()
+    required_count.add_argument('--require-single', action='store_true', help='require exactly one readable code')
+    required_count.add_argument('--expect-count', type=int, metavar='N', help='require exactly N readable codes')
     parser.add_argument('--allow-empty', action='store_true', help='return an empty array in JSON mode')
     parser.add_argument('--unique', action='store_true', help='keep the first result for each distinct payload')
     expected = parser.add_mutually_exclusive_group()
     expected.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
     expected.add_argument('--expect-file', type=Path, metavar='PATH', help='read the exact expected payload from a UTF-8 file')
     args = parser.parse_args(argv)
+    if args.expect_count is not None and args.expect_count < 0:
+        parser.error('--expect-count must be zero or greater')
     if args.allow_empty and (not args.json or args.require_single):
         parser.error('--allow-empty requires --json without --require-single')
     if args.image == '-' and sys.stdin.isatty():
@@ -62,6 +66,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.require_single and len(payloads) != 1:
         print(f'Expected one readable QR code. Found {len(payloads)}.', file=sys.stderr)
         return 1
+    if args.expect_count is not None and len(payloads) != args.expect_count:
+        print(f'Expected {args.expect_count} readable QR codes. Found {len(payloads)}.', file=sys.stderr)
+        return 1
     if expected_text is not None and expected_text not in payloads:
         print('The expected QR payload was not found.', file=sys.stderr)
         return 1
@@ -70,9 +77,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.count:
         print(len(payloads))
         return 0
-    if not payloads and not args.allow_empty:
-        print('No readable QR code found.', file=sys.stderr)
-        return 1
+    if not payloads:
+        if not args.allow_empty and args.expect_count != 0:
+            print('No readable QR code found.', file=sys.stderr)
+            return 1
+        if args.json:
+            print('[]')
+        return 0
     if args.null:
         if any('\0' in payload for payload in payloads):
             print('A QR payload contains NUL. Use --json for an unambiguous result.', file=sys.stderr)
