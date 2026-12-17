@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
+    output.add_argument('--null', action='store_true', help='write UTF-8 payloads separated by NUL bytes')
     parser.add_argument('--require-single', action='store_true', help='require exactly one readable code')
     parser.add_argument('--allow-empty', action='store_true', help='return an empty array in JSON mode')
     parser.add_argument('--unique', action='store_true', help='keep the first result for each distinct payload')
@@ -72,7 +73,12 @@ def main(argv: list[str] | None = None) -> int:
     if not payloads and not args.allow_empty:
         print('No readable QR code found.', file=sys.stderr)
         return 1
-    if args.json:
+    if args.null:
+        if any('\0' in payload for payload in payloads):
+            print('A QR payload contains NUL. Use --json for an unambiguous result.', file=sys.stderr)
+            return 1
+        sys.stdout.buffer.write(''.join(payload + '\0' for payload in payloads).encode('utf-8'))
+    elif args.json:
         serialized = json.dumps(payloads, ensure_ascii=False)
         if sys.stdout.encoding:
             try:

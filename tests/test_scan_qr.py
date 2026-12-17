@@ -74,6 +74,17 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [PAYLOAD])
 
+    def test_null_output_preserves_embedded_line_breaks(self):
+        payload = 'first line\nدوم'
+        path = self.directory / 'multiline.png'
+        self.qr_image(payload).save(path)
+        result = subprocess.run(
+            [sys.executable, '-B', str(SCRIPT), '--null', str(path)],
+            capture_output=True, timeout=15,
+            env={**os.environ, 'PYTHONIOENCODING': 'ascii'},
+        )
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, payload.encode() + b'\0', b''))
+
     def test_json_preserves_unicode_in_an_ascii_pipeline(self):
         result = subprocess.run(
             [sys.executable, '-B', str(SCRIPT), '--json', str(self.png)],
