@@ -73,6 +73,20 @@ samery-qr --count path/to/image.png
 Count mode prints a number and succeeds for any readable image, including a
 count of zero. It can read from a pipe and cannot be combined with `--json`.
 
+### Use QR results in a shell pipeline
+
+`--null` writes each payload as UTF-8 followed by a zero byte. This keeps a
+payload with embedded line breaks intact. Use JSON if a payload contains a
+zero byte.
+
+```sh
+samery-qr --count --expect-count 3 sheet.png
+samery-qr --null --expect-count 3 sheet.png > payloads.bin
+```
+
+Both commands check that the image has exactly three readable codes before
+printing results. The count check runs before any `--unique` filtering.
+
 ### Require a single result
 
 Use `--require-single` when a script needs exactly one QR code. If there are
