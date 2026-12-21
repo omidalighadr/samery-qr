@@ -11,12 +11,16 @@ import zxingcpp
 
 def _decode_frame(image: Image.Image):
     with ImageOps.exif_transpose(image) as oriented, oriented.convert('RGB') as pixels:
-        if oriented.has_transparency_data:
-            # Transparent pixels in exported QR images are usually their light background.
-            with oriented.convert('RGBA') as foreground, foreground.getchannel('A') as alpha:
-                pixels.paste('white', (0, 0, *pixels.size))
+        if not oriented.has_transparency_data:
+            return zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+        with oriented.convert('RGBA') as foreground, foreground.getchannel('A') as alpha:
+            for background in ('white', 'black'):
+                pixels.paste(background, (0, 0, *pixels.size))
                 pixels.paste(foreground, mask=alpha)
-        return zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+                codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+                if codes:
+                    return codes
+        return []
 
 
 def _decode_codes(source: str | Path | BinaryIO, frame: int | None = 1):

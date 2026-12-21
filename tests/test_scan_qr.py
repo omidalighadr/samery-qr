@@ -276,6 +276,15 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((result.returncode, json.loads(result.stdout)), (0, ["first", "other"]))
         self.assertEqual(self.run_cli("--all-frames", "--count", path).stdout, "3\n")
 
+    def test_reads_a_light_qr_code_on_a_transparent_background(self):
+        mask = self.qr_image("inverted").point(lambda value: value)
+        image = Image.new("RGBA", mask.size, "white")
+        image.putalpha(mask)
+        path = self.directory / "inverted-transparent.png"
+        image.save(path)
+        # The white background disappears when composited on white, so try black.
+        self.assertEqual(decode_qr(path), ["inverted"])
+
     def test_missing_file(self):
         result = self.run_cli(self.directory / 'missing.png')
         self.assertEqual(result.returncode, 2)
