@@ -266,6 +266,16 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((invalid.returncode, invalid.stdout), (2, ""))
         self.assertIn("Frame 3", invalid.stderr)
 
+    def test_all_frames_counts_detections_in_frame_order(self):
+        first, second = self.qr_image("first"), self.qr_image("other")
+        blank = Image.new("L", first.size, 255)
+        path = self.directory / "all-frames.gif"
+        first.save(path, save_all=True, append_images=[blank, second, first], duration=100, optimize=False)
+        self.assertEqual(decode_qr(path, frame=None), ["first", "other", "first"])
+        result = self.run_cli("--all-frames", "--json", "--unique", path)
+        self.assertEqual((result.returncode, json.loads(result.stdout)), (0, ["first", "other"]))
+        self.assertEqual(self.run_cli("--all-frames", "--count", path).stdout, "3\n")
+
     def test_missing_file(self):
         result = self.run_cli(self.directory / 'missing.png')
         self.assertEqual(result.returncode, 2)
