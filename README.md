@@ -76,7 +76,7 @@ count of zero. It can read from a pipe and cannot be combined with `--json`.
 ### Use QR results in a shell pipeline
 
 `--null` writes each payload as UTF-8 followed by a zero byte. This keeps a
-payload with embedded line breaks intact. Use JSON if a payload contains a
+payload with embedded line breaks intact. Use Base64 JSON if a payload contains a
 zero byte.
 
 ```sh

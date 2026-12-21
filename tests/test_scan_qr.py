@@ -316,6 +316,13 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((missing.returncode, missing.stdout), (1, ""))
         self.assertIn("No readable QR code", missing.stderr)
 
+    def test_null_output_rejects_an_embedded_zero_byte_even_if_text_is_escaped(self):
+        image = self.directory / "nul.png"
+        self.qr_image(b"before\0after").save(image)
+        result = self.run_cli("--null", image)
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("--base64-json", result.stderr)
+
     def test_missing_file(self):
         result = self.run_cli(self.directory / 'missing.png')
         self.assertEqual(result.returncode, 2)

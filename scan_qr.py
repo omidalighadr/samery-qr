@@ -137,8 +137,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.quiet:
         return 0
     if args.null:
-        if any('\0' in payload for payload in payloads):
-            print('A QR payload contains NUL. Use --json for an unambiguous result.', file=sys.stderr)
+        if any(b'\0' in payload for payload in raw_payloads):
+            print('A QR payload contains NUL. Use --base64-json for the original bytes.', file=sys.stderr)
             return 1
         sys.stdout.buffer.write(''.join(payload + '\0' for payload in payloads).encode('utf-8'))
     elif args.base64_json:
