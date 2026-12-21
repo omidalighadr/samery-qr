@@ -128,11 +128,39 @@ Wi-Fi configuration, or arbitrary text. Inspect the result before passing it
 to a browser or another program. QR text printed to a terminal can also
 contain control characters. Use JSON mode when recording arbitrary payloads.
 
-### Read only the first frame
+### Read animated and multi-page images
 
-The CLI opens one image frame per invocation. For an animated GIF or a
-multi-page image, export the intended frame as PNG and pass that PNG to
-the scanner. Exporting a frame also makes its orientation easier to check.
+The default is the first frame. On `main`, choose a one-based frame number
+or scan every frame in sequence:
+
+```sh
+samery-qr --frame 2 --json animation.gif
+samery-qr --all-frames --count document.tiff
+samery-qr --all-frames --json --unique animation.gif
+```
+
+With `--all-frames`, the count checks include every detection across frames.
+Use `--unique` to remove repeated payloads after those checks.
+
+### Work with binary QR payloads
+
+Some QR codes carry arbitrary bytes rather than readable text.
+Use `--base64-json` on `main` to preserve each original payload as a Base64
+string in a JSON array. For example, decode the first payload with Python:
+
+```sh
+samery-qr --base64-json image.png | python -c 'import json,base64,sys; print(base64.b64decode(json.load(sys.stdin)[0]).hex())'
+```
+
+For a label-validation script, compare the code against expected binary
+content and use the exit code without printing its payload:
+
+```sh
+samery-qr --quiet --require-single --expect-bytes-file expected.bin label.png
+```
+
+The Python API also provides `decode_qr_bytes(source)`, returning a list
+of byte strings. It accepts the same frame selector as `decode_qr`.
 
 ### Handle multiple detected codes
 
