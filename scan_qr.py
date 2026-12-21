@@ -9,17 +9,26 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 import zxingcpp
 
 
-def decode_qr(source: str | Path | BinaryIO) -> list[str]:
-    """Decode QR payloads from a local image path or a readable image stream."""
+def _decode_codes(source: str | Path | BinaryIO, frame: int = 1):
+    if frame < 1:
+        raise ValueError('Frame numbers start at 1.')
     with Image.open(source) as image:
+        try:
+            image.seek(frame - 1)
+        except EOFError:
+            raise ValueError(f'Frame {frame} is outside this image.') from None
         with ImageOps.exif_transpose(image) as oriented, oriented.convert('RGB') as pixels:
             if oriented.has_transparency_data:
                 # Transparent pixels in exported QR images are usually their light background.
                 with oriented.convert('RGBA') as foreground, foreground.getchannel('A') as alpha:
                     pixels.paste('white', (0, 0, *pixels.size))
                     pixels.paste(foreground, mask=alpha)
-            codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
-    return [code.text for code in codes]
+            return zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+
+
+def decode_qr(source: str | Path | BinaryIO, *, frame: int = 1) -> list[str]:
+    """Decode QR payloads from a one-based frame in a local image or stream."""
+    return [code.text for code in _decode_codes(source, frame)]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -28,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
         epilog='Exit codes are 0 for success, 1 for an unmet QR requirement, and 2 for input or usage errors.',
     )
     parser.add_argument('image', help='image path, or - to read image bytes from standard input')
+    parser.add_argument('--frame', type=int, default=1, help='one-based image frame to scan (default: 1)')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
@@ -41,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
     expected.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
     expected.add_argument('--expect-file', type=Path, metavar='PATH', help='read the exact expected payload from a UTF-8 file')
     args = parser.parse_args(argv)
+    if args.frame < 1:
+        parser.error('--frame must be positive')
     if args.expect_count is not None and args.expect_count < 0:
         parser.error('--expect-count must be zero or greater')
     if args.allow_empty and (not args.json or args.require_single):
@@ -59,8 +71,8 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
-        payloads = decode_qr(image_input)
-    except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
+        payloads = decode_qr(image_input, frame=args.frame)
+    except (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError) as error:
         print(f'Could not read the image: {error}', file=sys.stderr)
         return 2
     if args.require_single and len(payloads) != 1:

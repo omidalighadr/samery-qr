@@ -253,6 +253,19 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(result.stdout, '')
         self.assertIn('No readable QR code', result.stderr)
 
+    def test_selects_an_image_frame_without_exporting_it(self):
+        code = self.qr_image(PAYLOAD)
+        blank = Image.new("L", code.size, 255)
+        path = self.directory / "frames.gif"
+        blank.save(path, save_all=True, append_images=[code], duration=100, optimize=False)
+        self.assertEqual(decode_qr(path), [])
+        self.assertEqual(decode_qr(path, frame=2), [PAYLOAD])
+        result = self.run_cli("--frame", "2", "--json", path)
+        self.assertEqual((result.returncode, json.loads(result.stdout)), (0, [PAYLOAD]))
+        invalid = self.run_cli("--frame", "3", path)
+        self.assertEqual((invalid.returncode, invalid.stdout), (2, ""))
+        self.assertIn("Frame 3", invalid.stderr)
+
     def test_missing_file(self):
         result = self.run_cli(self.directory / 'missing.png')
         self.assertEqual(result.returncode, 2)
