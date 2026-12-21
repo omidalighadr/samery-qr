@@ -309,6 +309,13 @@ class ScanQRTests(unittest.TestCase):
         mismatch = self.run_cli("--base64-json", "--expect-bytes-file", expected, image)
         self.assertEqual((mismatch.returncode, mismatch.stdout), (1, ""))
 
+    def test_quiet_validation_keeps_payloads_out_of_standard_output(self):
+        valid = self.run_cli("--quiet", "--require-single", self.png)
+        self.assertEqual((valid.returncode, valid.stdout, valid.stderr), (0, "", ""))
+        missing = self.run_cli("--quiet", self.blank)
+        self.assertEqual((missing.returncode, missing.stdout), (1, ""))
+        self.assertIn("No readable QR code", missing.stderr)
+
     def test_missing_file(self):
         result = self.run_cli(self.directory / 'missing.png')
         self.assertEqual(result.returncode, 2)

@@ -65,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument('--base64-json', action='store_true', help='print a JSON array of original payload bytes in Base64')
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
     output.add_argument('--null', action='store_true', help='write UTF-8 payloads separated by NUL bytes')
+    output.add_argument('--quiet', action='store_true', help='validate results using the exit code without printing payloads')
     required_count = parser.add_mutually_exclusive_group()
     required_count.add_argument('--require-single', action='store_true', help='require exactly one readable code')
     required_count.add_argument('--expect-count', type=int, metavar='N', help='require exactly N readable codes')
@@ -132,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         if args.json or args.base64_json:
             print('[]')
+        return 0
+    if args.quiet:
         return 0
     if args.null:
         if any('\0' in payload for payload in payloads):
