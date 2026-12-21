@@ -1,3 +1,4 @@
+import base64
 from contextlib import redirect_stderr
 from io import BytesIO, StringIO
 import json
@@ -12,7 +13,7 @@ from unittest.mock import patch
 from PIL import Image
 import zxingcpp
 
-from scan_qr import decode_qr, main
+from scan_qr import decode_qr, decode_qr_bytes, main
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scan_qr.py'
@@ -284,6 +285,17 @@ class ScanQRTests(unittest.TestCase):
         image.save(path)
         # The white background disappears when composited on white, so try black.
         self.assertEqual(decode_qr(path), ["inverted"])
+
+    def test_binary_qr_payloads_round_trip_as_base64(self):
+        payload = b"\x00\xff\x80hello"
+        image = self.directory / "binary.png"
+        self.qr_image(payload).save(image)
+        self.assertEqual(decode_qr_bytes(image), [payload])
+        result = self.run_cli("--base64-json", image)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([base64.b64decode(value) for value in json.loads(result.stdout)], [payload])
+        empty = self.run_cli("--base64-json", "--allow-empty", self.blank)
+        self.assertEqual((empty.returncode, empty.stdout), (0, "[]\n"))
 
     def test_missing_file(self):
         result = self.run_cli(self.directory / 'missing.png')

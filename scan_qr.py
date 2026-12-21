@@ -1,5 +1,6 @@
 """Read QR text locally without following any embedded links."""
 import argparse
+import base64
 import json
 from pathlib import Path
 import sys
@@ -45,6 +46,11 @@ def decode_qr(source: str | Path | BinaryIO, *, frame: int | None = 1) -> list[s
     return [code.text for code in _decode_codes(source, frame)]
 
 
+def decode_qr_bytes(source: str | Path | BinaryIO, *, frame: int | None = 1) -> list[bytes]:
+    """Decode the original QR payload bytes without text conversion."""
+    return [bytes(code.bytes) for code in _decode_codes(source, frame)]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -56,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     frames.add_argument('--all-frames', action='store_true', help='scan every frame in order')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--json', action='store_true', help='print a JSON array of decoded strings')
+    output.add_argument('--base64-json', action='store_true', help='print a JSON array of original payload bytes in Base64')
     output.add_argument('--count', action='store_true', help='print the number of decoded QR codes')
     output.add_argument('--null', action='store_true', help='write UTF-8 payloads separated by NUL bytes')
     required_count = parser.add_mutually_exclusive_group()
@@ -71,8 +78,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error('--frame must be positive')
     if args.expect_count is not None and args.expect_count < 0:
         parser.error('--expect-count must be zero or greater')
-    if args.allow_empty and (not args.json or args.require_single):
-        parser.error('--allow-empty requires --json without --require-single')
+    if args.allow_empty and (not (args.json or args.base64_json) or args.require_single):
+        parser.error('--allow-empty requires --json or --base64-json without --require-single')
     if args.image == '-' and sys.stdin.isatty():
         parser.error('Pipe or redirect an image into standard input when using -')
     expected_text = args.expect_text
@@ -87,7 +94,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
-        payloads = decode_qr(image_input, frame=None if args.all_frames else args.frame)
+        codes = _decode_codes(image_input, None if args.all_frames else args.frame)
+        payloads = [code.text for code in codes]
+        raw_payloads = [bytes(code.bytes) for code in codes]
     except (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError) as error:
         print(f'Could not read the image: {error}', file=sys.stderr)
         return 2
@@ -102,6 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if args.unique:
         payloads = list(dict.fromkeys(payloads))
+        raw_payloads = list(dict.fromkeys(raw_payloads))
     if args.count:
         print(len(payloads))
         return 0
@@ -109,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.allow_empty and args.expect_count != 0:
             print('No readable QR code found.', file=sys.stderr)
             return 1
-        if args.json:
+        if args.json or args.base64_json:
             print('[]')
         return 0
     if args.null:
@@ -117,6 +127,8 @@ def main(argv: list[str] | None = None) -> int:
             print('A QR payload contains NUL. Use --json for an unambiguous result.', file=sys.stderr)
             return 1
         sys.stdout.buffer.write(''.join(payload + '\0' for payload in payloads).encode('utf-8'))
+    elif args.base64_json:
+        print(json.dumps([base64.b64encode(value).decode('ascii') for value in raw_payloads]))
     elif args.json:
         serialized = json.dumps(payloads, ensure_ascii=False)
         if sys.stdout.encoding:
