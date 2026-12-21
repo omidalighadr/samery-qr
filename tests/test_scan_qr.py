@@ -297,6 +297,18 @@ class ScanQRTests(unittest.TestCase):
         empty = self.run_cli("--base64-json", "--allow-empty", self.blank)
         self.assertEqual((empty.returncode, empty.stdout), (0, "[]\n"))
 
+    def test_can_validate_binary_payload_without_converting_to_text(self):
+        payload = b"\xff\x00payload"
+        image = self.directory / "binary-label.png"
+        self.qr_image(payload).save(image)
+        expected = self.directory / "expected.bin"
+        expected.write_bytes(payload)
+        match = self.run_cli("--count", "--expect-bytes-file", expected, image)
+        self.assertEqual((match.returncode, match.stdout), (0, "1\n"))
+        expected.write_bytes(payload + b"!")
+        mismatch = self.run_cli("--base64-json", "--expect-bytes-file", expected, image)
+        self.assertEqual((mismatch.returncode, mismatch.stdout), (1, ""))
+
     def test_missing_file(self):
         result = self.run_cli(self.directory / 'missing.png')
         self.assertEqual(result.returncode, 2)

@@ -73,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     expected = parser.add_mutually_exclusive_group()
     expected.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
     expected.add_argument('--expect-file', type=Path, metavar='PATH', help='read the exact expected payload from a UTF-8 file')
+    expected.add_argument('--expect-bytes-file', type=Path, metavar='PATH', help='require an exact binary QR payload from a file')
     args = parser.parse_args(argv)
     if args.frame < 1:
         parser.error('--frame must be positive')
@@ -92,6 +93,13 @@ def main(argv: list[str] | None = None) -> int:
         except UnicodeError:
             print('Could not read the expected payload as UTF-8.', file=sys.stderr)
             return 2
+    expected_bytes = None
+    if args.expect_bytes_file is not None:
+        try:
+            expected_bytes = args.expect_bytes_file.read_bytes()
+        except OSError:
+            print('Could not open the expected binary payload file.', file=sys.stderr)
+            return 2
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
         codes = _decode_codes(image_input, None if args.all_frames else args.frame)
@@ -108,6 +116,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if expected_text is not None and expected_text not in payloads:
         print('The expected QR payload was not found.', file=sys.stderr)
+        return 1
+    if expected_bytes is not None and expected_bytes not in raw_payloads:
+        print('The expected binary QR payload was not found.', file=sys.stderr)
         return 1
     if args.unique:
         payloads = list(dict.fromkeys(payloads))
