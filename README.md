@@ -249,3 +249,4 @@ python -m unittest discover -s tests -v
 ## Practical workflows
 
 - [Remove repeated detections from an animation](docs/animation.md)
+- [Export the first binary payload](docs/binary-export.md)
