@@ -245,3 +245,7 @@ with open("label.png", "rb") as image:
 ```sh
 python -m unittest discover -s tests -v
 ```
+
+## Practical workflows
+
+- [Remove repeated detections from an animation](docs/animation.md)
