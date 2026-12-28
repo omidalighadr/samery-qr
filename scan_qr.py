@@ -10,18 +10,41 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 import zxingcpp
 
 
+def _bounds(position):
+    corners = (position.top_left, position.top_right, position.bottom_left, position.bottom_right)
+    return (
+        min(point.x for point in corners), min(point.y for point in corners),
+        max(point.x for point in corners), max(point.y for point in corners),
+    )
+
+
+def _same_detection(first, second):
+    if first.bytes != second.bytes:
+        return False
+    ax, ay, bx, by = _bounds(first.position)
+    cx, cy, dx, dy = _bounds(second.position)
+    overlap = max(0, min(bx, dx) - max(ax, cx)) * max(0, min(by, dy) - max(ay, cy))
+    smaller_area = min((bx - ax) * (by - ay), (dx - cx) * (dy - cy))
+    return smaller_area > 0 and overlap * 2 >= smaller_area
+
+
 def _decode_frame(image: Image.Image):
     with ImageOps.exif_transpose(image) as oriented, oriented.convert('RGB') as pixels:
         if not oriented.has_transparency_data:
             return zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
         with oriented.convert('RGBA') as foreground, foreground.getchannel('A') as alpha:
+            if alpha.getextrema() == (255, 255):
+                return zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+            detections = []
             for background in ('white', 'black'):
                 pixels.paste(background, (0, 0, *pixels.size))
                 pixels.paste(foreground, mask=alpha)
                 codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
-                if codes:
-                    return codes
-        return []
+                # Each background can reveal different labels. Count a physical code only once.
+                for code in codes:
+                    if not any(_same_detection(code, previous) for previous in detections):
+                        detections.append(code)
+        return detections
 
 
 def _decode_codes(source: str | Path | BinaryIO, frame: int | None = 1):

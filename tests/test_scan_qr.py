@@ -70,6 +70,25 @@ class ScanQRTests(unittest.TestCase):
         image.save(path)
         self.assertEqual(decode_qr(path), [PAYLOAD])
 
+    def test_transparent_sheet_scans_both_backgrounds_without_counting_a_label_twice(self):
+        mask = self.qr_image('same').point(lambda value: 255 - value)
+        opaque = self.qr_image('opaque')
+        width, height = mask.size
+        sheet = Image.new('RGBA', (2 * width + opaque.width, max(height, opaque.height)))
+        for index, color in enumerate(('black', 'white')):
+            label = Image.new('RGBA', mask.size, color)
+            label.putalpha(mask)
+            sheet.paste(label, (index * width, 0))
+        sheet.paste(opaque.convert('RGBA'), (2 * width, 0))
+        path = self.directory / 'mixed-transparent-sheet.png'
+        sheet.save(path)
+
+        self.assertCountEqual(decode_qr(path), ['same', 'same', 'opaque'])
+        result = self.run_cli('--count', '--expect-count', 3, path)
+        self.assertEqual((result.returncode, result.stdout), (0, '3\n'), result.stderr)
+        result = self.run_cli('--count', '--unique', path)
+        self.assertEqual((result.returncode, result.stdout), (0, '2\n'), result.stderr)
+
     def test_rotated_jpeg_json_output(self):
         result = self.run_cli('--json', self.jpeg)
         self.assertEqual(result.returncode, 0, result.stderr)
