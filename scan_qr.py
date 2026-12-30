@@ -28,18 +28,24 @@ def _same_detection(first, second):
     return smaller_area > 0 and overlap * 2 >= smaller_area
 
 
-def _decode_frame(image: Image.Image):
+def _decode_frame(image: Image.Image, text_mode: zxingcpp.TextMode):
     with ImageOps.exif_transpose(image) as oriented, oriented.convert('RGB') as pixels:
         if not oriented.has_transparency_data:
-            return zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+            return zxingcpp.read_barcodes(
+                pixels, formats=zxingcpp.BarcodeFormat.QRCode, text_mode=text_mode,
+            )
         with oriented.convert('RGBA') as foreground, foreground.getchannel('A') as alpha:
             if alpha.getextrema() == (255, 255):
-                return zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+                return zxingcpp.read_barcodes(
+                    pixels, formats=zxingcpp.BarcodeFormat.QRCode, text_mode=text_mode,
+                )
             detections = []
             for background in ('white', 'black'):
                 pixels.paste(background, (0, 0, *pixels.size))
                 pixels.paste(foreground, mask=alpha)
-                codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode)
+                codes = zxingcpp.read_barcodes(
+                    pixels, formats=zxingcpp.BarcodeFormat.QRCode, text_mode=text_mode,
+                )
                 # Each background can reveal different labels. Count a physical code only once.
                 for code in codes:
                     if not any(_same_detection(code, previous) for previous in detections):
@@ -47,7 +53,12 @@ def _decode_frame(image: Image.Image):
         return detections
 
 
-def _decode_codes(source: str | Path | BinaryIO, frame: int | None = 1):
+def _decode_codes(
+    source: str | Path | BinaryIO,
+    frame: int | None = 1,
+    *,
+    text_mode: zxingcpp.TextMode = zxingcpp.TextMode.HRI,
+):
     if frame is not None and frame < 1:
         raise ValueError('Frame numbers start at 1.')
     with Image.open(source) as image:
@@ -55,13 +66,13 @@ def _decode_codes(source: str | Path | BinaryIO, frame: int | None = 1):
             codes = []
             for index in range(getattr(image, 'n_frames', 1)):
                 image.seek(index)
-                codes.extend(_decode_frame(image))
+                codes.extend(_decode_frame(image, text_mode))
             return codes
         try:
             image.seek(frame - 1)
         except EOFError:
             raise ValueError(f'Frame {frame} is outside this image.') from None
-        return _decode_frame(image)
+        return _decode_frame(image, text_mode)
 
 
 def decode_qr(source: str | Path | BinaryIO, *, frame: int | None = 1) -> list[str]:
@@ -126,7 +137,12 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     try:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
-        codes = _decode_codes(image_input, None if args.all_frames else args.frame)
+        # HRI renders control characters as readable markers such as <NUL>.
+        # An exact text check must compare the decoded characters themselves.
+        text_mode = zxingcpp.TextMode.Plain if expected_text is not None else zxingcpp.TextMode.HRI
+        codes = _decode_codes(
+            image_input, None if args.all_frames else args.frame, text_mode=text_mode,
+        )
         payloads = [code.text for code in codes]
         raw_payloads = [bytes(code.bytes) for code in codes]
     except (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError) as error:

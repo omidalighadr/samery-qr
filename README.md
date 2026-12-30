@@ -186,7 +186,10 @@ payloads by decoding the JSON escape sequences.
 ### Verify a label against its intended destination
 
 The source on `main` supports `--expect-text`. It succeeds when a decoded
-payload exactly matches the supplied value, including letter case and spaces.
+payload exactly matches the supplied value, including letter case, spaces
+and control characters. Validation uses decoded characters, so a control
+character cannot match its printable marker (such as `<NUL>`). With an
+expected text value, text and JSON output also use these decoded characters.
 Combine it with `--require-single` when the label should contain one code.
 
 ```sh
