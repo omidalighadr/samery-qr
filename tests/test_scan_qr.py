@@ -361,6 +361,10 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(result.stdout, '')
         self.assertIn('Could not read the image', result.stderr)
 
+    def test_version_does_not_require_an_image(self):
+        result = self.run_cli("--version")
+        self.assertEqual((result.returncode, result.stdout), (0, "samery-qr 0.2.0\n"))
+
 
 if __name__ == '__main__':
     unittest.main()

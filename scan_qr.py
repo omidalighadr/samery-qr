@@ -90,6 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__,
         epilog='Exit codes are 0 for success, 1 for an unmet QR requirement, and 2 for input or usage errors.',
     )
+    parser.add_argument("--version", action="version", version="samery-qr 0.2.0")
     parser.add_argument('image', help='image path, or - to read image bytes from standard input')
     frames = parser.add_mutually_exclusive_group()
     frames.add_argument('--frame', type=int, default=1, help='one-based image frame to scan (default: 1)')

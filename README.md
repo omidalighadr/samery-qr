@@ -256,3 +256,5 @@ python -m unittest discover -s tests -v
 - [Check a label with an exact text file](docs/text-label.md)
 - [Handle images with no QR code](docs/blank-images.md)
 - [Inspect a particular image frame](docs/selected-frame.md)
+
+Check the running CLI version with `samery-qr --version` on current source.
