@@ -1,6 +1,8 @@
 """Read QR text locally without following any embedded links."""
 import argparse
 import base64
+import hashlib
+import re
 import json
 from pathlib import Path
 import sys
@@ -110,7 +112,11 @@ def main(argv: list[str] | None = None) -> int:
     expected.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
     expected.add_argument('--expect-file', type=Path, metavar='PATH', help='read the exact expected payload from a UTF-8 file')
     expected.add_argument('--expect-bytes-file', type=Path, metavar='PATH', help='require an exact binary QR payload from a file')
+    expected.add_argument("--expect-sha256", metavar="HEX",
+                          help="Require a SHA-256 digest of one original payload")
     args = parser.parse_args(argv)
+    if args.expect_sha256 is not None and not re.fullmatch(r"[a-fA-F0-9]{64}", args.expect_sha256):
+        parser.error("--expect-sha256 requires 64 hexadecimal characters")
     if args.frame < 1:
         parser.error('--frame must be positive')
     if args.expect_count is not None and args.expect_count < 0:
@@ -160,6 +166,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if expected_bytes is not None and expected_bytes not in raw_payloads:
         print('The expected binary QR payload was not found.', file=sys.stderr)
+        return 1
+    if args.expect_sha256 is not None and not any(
+        hashlib.sha256(payload).hexdigest() == args.expect_sha256.lower()
+        for payload in raw_payloads
+    ):
+        print("The expected QR payload digest was not found.", file=sys.stderr)
         return 1
     if args.unique:
         payloads = list(dict.fromkeys(payloads))

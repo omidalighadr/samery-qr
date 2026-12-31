@@ -258,3 +258,10 @@ python -m unittest discover -s tests -v
 - [Inspect a particular image frame](docs/selected-frame.md)
 
 Check the running CLI version with `samery-qr --version` on current source.
+
+### Validate a raw payload by digest
+
+`samery-qr --quiet --require-single --expect-sha256 "$DIGEST" label.png`
+compares the SHA-256 of the original QR bytes against a known 64-character
+hexadecimal digest. It does not print the decoded payload. A matching
+digest checks content integrity; it does not establish a label's authenticity.

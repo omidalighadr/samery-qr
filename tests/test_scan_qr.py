@@ -365,6 +365,19 @@ class ScanQRTests(unittest.TestCase):
         result = self.run_cli("--version")
         self.assertEqual((result.returncode, result.stdout), (0, "samery-qr 0.2.0\n"))
 
+    def test_payload_digest_can_validate_a_binary_label(self):
+        import hashlib
+        payload = b"\x00\xffhello"
+        image = self.directory / "digest.png"
+        self.qr_image(payload).save(image)
+        digest = hashlib.sha256(payload).hexdigest()
+        good = self.run_cli("--quiet", "--expect-sha256", digest.upper(), image)
+        self.assertEqual((good.returncode, good.stdout, good.stderr), (0, "", ""))
+        wrong = self.run_cli("--quiet", "--expect-sha256", "0" * 64, image)
+        self.assertEqual((wrong.returncode, wrong.stdout), (1, ""))
+        invalid = self.run_cli("--expect-sha256", "not-a-digest", image)
+        self.assertEqual(invalid.returncode, 2)
+
 
 if __name__ == '__main__':
     unittest.main()
