@@ -274,3 +274,15 @@ binary bytes, continue to use `--base64-json`.
 Use `samery-qr --count --unique-bytes sheet.png` to count distinct
 original byte strings even when two different payloads have identical
 display text. Physical count requirements still apply before deduplication.
+
+### Check a label against a saved binary digest
+
+When the expected payload is stored as a binary file, calculate its
+digest locally and check the label without printing its payload:
+
+```sh
+digest=$(python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' expected.bin)
+samery-qr --quiet --require-single --expect-sha256 "$digest" label.png
+```
+
+This is suitable for a label that should contain one exact byte sequence.
