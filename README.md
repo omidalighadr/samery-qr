@@ -265,3 +265,8 @@ Check the running CLI version with `samery-qr --version` on current source.
 compares the SHA-256 of the original QR bytes against a known 64-character
 hexadecimal digest. It does not print the decoded payload. A matching
 digest checks content integrity; it does not establish a label's authenticity.
+
+For text requiring the original decoded control characters, use
+`samery-qr --json --plain-text label.png`. JSON escapes control
+characters so the output remains safe to parse as JSON. For exact
+binary bytes, continue to use `--base64-json`.

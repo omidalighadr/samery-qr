@@ -378,6 +378,13 @@ class ScanQRTests(unittest.TestCase):
         invalid = self.run_cli("--expect-sha256", "not-a-digest", image)
         self.assertEqual(invalid.returncode, 2)
 
+    def test_plain_json_preserves_control_characters_without_validation(self):
+        image = self.directory / "control.png"
+        self.qr_image(b"before\0after").save(image)
+        result = self.run_cli("--json", "--plain-text", image)
+        self.assertEqual((result.returncode, json.loads(result.stdout)), (0, ["before\0after"]))
+        self.assertEqual(self.run_cli("--plain-text", image).returncode, 2)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -107,6 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     required_count.add_argument('--require-single', action='store_true', help='require exactly one readable code')
     required_count.add_argument('--expect-count', type=int, metavar='N', help='require exactly N readable codes')
     parser.add_argument('--allow-empty', action='store_true', help='return an empty array in JSON mode')
+    parser.add_argument("--plain-text", action="store_true", help="Preserve decoded control characters in JSON")
     parser.add_argument('--unique', action='store_true', help='keep the first result for each distinct payload')
     expected = parser.add_mutually_exclusive_group()
     expected.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
@@ -117,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.expect_sha256 is not None and not re.fullmatch(r"[a-fA-F0-9]{64}", args.expect_sha256):
         parser.error("--expect-sha256 requires 64 hexadecimal characters")
+    if args.plain_text and not args.json:
+        parser.error("--plain-text requires --json")
     if args.frame < 1:
         parser.error('--frame must be positive')
     if args.expect_count is not None and args.expect_count < 0:
@@ -146,7 +149,10 @@ def main(argv: list[str] | None = None) -> int:
         image_input = sys.stdin.buffer if args.image == '-' else args.image
         # HRI renders control characters as readable markers such as <NUL>.
         # An exact text check must compare the decoded characters themselves.
-        text_mode = zxingcpp.TextMode.Plain if expected_text is not None else zxingcpp.TextMode.HRI
+        text_mode = (
+            zxingcpp.TextMode.Plain if expected_text is not None or args.plain_text
+            else zxingcpp.TextMode.HRI
+        )
         codes = _decode_codes(
             image_input, None if args.all_frames else args.frame, text_mode=text_mode,
         )
