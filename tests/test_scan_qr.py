@@ -385,6 +385,17 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((result.returncode, json.loads(result.stdout)), (0, ["before\0after"]))
         self.assertEqual(self.run_cli("--plain-text", image).returncode, 2)
 
+    def test_expected_payload_files_must_be_regular_files(self):
+        fifo = self.directory / "input-fifo"
+        if hasattr(os, "mkfifo"):
+            os.mkfifo(fifo)
+            for option in ("--expect-file", "--expect-bytes-file"):
+                result = self.run_cli("--quiet", option, fifo, self.png)
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+        for option in ("--expect-file", "--expect-bytes-file"):
+            result = self.run_cli("--quiet", option, self.directory, self.png)
+            self.assertEqual((result.returncode, result.stdout), (2, ""))
+
 
 if __name__ == '__main__':
     unittest.main()

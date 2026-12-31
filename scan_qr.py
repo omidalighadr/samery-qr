@@ -131,6 +131,8 @@ def main(argv: list[str] | None = None) -> int:
     expected_text = args.expect_text
     if args.expect_file is not None:
         try:
+            if not args.expect_file.is_file():
+                raise OSError("Expected a regular file")
             expected_text = args.expect_file.read_bytes().decode('utf-8')
         except OSError:
             print('Could not open the expected payload file. Check its path and permissions.', file=sys.stderr)
@@ -141,6 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     expected_bytes = None
     if args.expect_bytes_file is not None:
         try:
+            if not args.expect_bytes_file.is_file():
+                raise OSError("Expected a regular file")
             expected_bytes = args.expect_bytes_file.read_bytes()
         except OSError:
             print('Could not open the expected binary payload file.', file=sys.stderr)
