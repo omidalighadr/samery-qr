@@ -396,6 +396,18 @@ class ScanQRTests(unittest.TestCase):
             result = self.run_cli("--quiet", option, self.directory, self.png)
             self.assertEqual((result.returncode, result.stdout), (2, ""))
 
+    def test_unique_bytes_distinguishes_controls_from_literal_markers(self):
+        codes = [self.qr_image(payload) for payload in (b"\0", b"<NUL>", b"\0")]
+        width, height = codes[0].size
+        canvas = Image.new("L", (3 * (width + 64), height), 255)
+        for index, image in enumerate(codes):
+            canvas.paste(image, (index * (width + 64), 0))
+        path = self.directory / "raw-unique.png"
+        canvas.save(path)
+        result = self.run_cli("--count", "--unique-bytes", "--expect-count", 3, path)
+        self.assertEqual((result.returncode, result.stdout), (0, "2\n"), result.stderr)
+        self.assertEqual(self.run_cli("--count", "--unique", path).stdout, "1\n")
+
 
 if __name__ == '__main__':
     unittest.main()

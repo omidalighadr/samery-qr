@@ -108,7 +108,10 @@ def main(argv: list[str] | None = None) -> int:
     required_count.add_argument('--expect-count', type=int, metavar='N', help='require exactly N readable codes')
     parser.add_argument('--allow-empty', action='store_true', help='return an empty array in JSON mode')
     parser.add_argument("--plain-text", action="store_true", help="Preserve decoded control characters in JSON")
-    parser.add_argument('--unique', action='store_true', help='keep the first result for each distinct payload')
+    unique = parser.add_mutually_exclusive_group()
+    unique.add_argument('--unique', action='store_true', help='keep the first result for each distinct payload')
+    unique.add_argument('--unique-bytes', action='store_true',
+                        help='keep the first detection of each distinct original byte string')
     expected = parser.add_mutually_exclusive_group()
     expected.add_argument('--expect-text', metavar='TEXT', help='require an exact payload among the results')
     expected.add_argument('--expect-file', type=Path, metavar='PATH', help='read the exact expected payload from a UTF-8 file')
@@ -183,6 +186,12 @@ def main(argv: list[str] | None = None) -> int:
     ):
         print("The expected QR payload digest was not found.", file=sys.stderr)
         return 1
+    if args.unique_bytes:
+        positions = {}
+        for index, value in enumerate(raw_payloads):
+            positions.setdefault(value, index)
+        payloads = [payloads[index] for index in positions.values()]
+        raw_payloads = list(positions)
     if args.unique:
         payloads = list(dict.fromkeys(payloads))
         raw_payloads = list(dict.fromkeys(raw_payloads))

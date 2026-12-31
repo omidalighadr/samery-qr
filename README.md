@@ -270,3 +270,7 @@ For text requiring the original decoded control characters, use
 `samery-qr --json --plain-text label.png`. JSON escapes control
 characters so the output remains safe to parse as JSON. For exact
 binary bytes, continue to use `--base64-json`.
+
+Use `samery-qr --count --unique-bytes sheet.png` to count distinct
+original byte strings even when two different payloads have identical
+display text. Physical count requirements still apply before deduplication.
