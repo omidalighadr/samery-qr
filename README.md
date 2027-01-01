@@ -113,7 +113,9 @@ fi
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install .
+python -m pip install . ruff==0.12.0
+ruff check .
+ruff format --check .
 python -m unittest discover -s tests -v
 ```
 

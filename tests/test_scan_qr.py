@@ -1,23 +1,22 @@
 import base64
-from contextlib import redirect_stderr
-from io import BytesIO, StringIO
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from io import BytesIO, StringIO
+from pathlib import Path
 from unittest.mock import patch
 
-from PIL import Image
 import zxingcpp
+from PIL import Image
 
 from scan_qr import decode_qr, decode_qr_bytes, main
 
-
-SCRIPT = Path(__file__).resolve().parents[1] / 'scan_qr.py'
-PAYLOAD = 'سلام سامری | https://example.com/qr'
+SCRIPT = Path(__file__).resolve().parents[1] / "scan_qr.py"
+PAYLOAD = "سلام سامری | https://example.com/qr"
 
 
 class ScanQRTests(unittest.TestCase):
@@ -26,12 +25,12 @@ class ScanQRTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.directory = Path(directory.name)
         image = self.qr_image(PAYLOAD)
-        self.png = self.directory / 'QR code.png'
-        self.jpeg = self.directory / 'rotated.jpg'
-        self.blank = self.directory / 'blank.png'
+        self.png = self.directory / "QR code.png"
+        self.jpeg = self.directory / "rotated.jpg"
+        self.blank = self.directory / "blank.png"
         image.save(self.png)
         image.rotate(90, expand=True).save(self.jpeg, quality=95)
-        Image.new('L', (300, 300), 255).save(self.blank)
+        Image.new("L", (300, 300), 255).save(self.blank)
 
     @staticmethod
     def qr_image(payload):
@@ -42,12 +41,14 @@ class ScanQRTests(unittest.TestCase):
         barcode = zxingcpp.create_barcode(payload, barcode_format)
         pixels = memoryview(zxingcpp.write_barcode_to_image(barcode, scale=8))
         height, width = pixels.shape
-        return Image.frombytes('L', (width, height), pixels.tobytes())
+        return Image.frombytes("L", (width, height), pixels.tobytes())
 
     def run_cli(self, *args):
         return subprocess.run(
-            [sys.executable, '-B', str(SCRIPT), *map(str, args)],
-            capture_output=True, encoding='utf-8', timeout=15,
+            [sys.executable, "-B", str(SCRIPT), *map(str, args)],
+            capture_output=True,
+            encoding="utf-8",
+            timeout=15,
         )
 
     def test_decode_qr_supports_paths_and_caller_owned_streams(self):
@@ -60,85 +61,92 @@ class ScanQRTests(unittest.TestCase):
     def test_png_text_output(self):
         result = self.run_cli(self.png)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, PAYLOAD + '\n')
+        self.assertEqual(result.stdout, PAYLOAD + "\n")
 
     def test_reads_qr_with_a_transparent_background(self):
         mask = self.qr_image(PAYLOAD).point(lambda value: 255 - value)
-        image = Image.new('RGBA', mask.size, 'black')
+        image = Image.new("RGBA", mask.size, "black")
         image.putalpha(mask)
-        path = self.directory / 'transparent-qr.png'
+        path = self.directory / "transparent-qr.png"
         image.save(path)
         self.assertEqual(decode_qr(path), [PAYLOAD])
 
     def test_transparent_sheet_scans_both_backgrounds_without_counting_a_label_twice(self):
-        mask = self.qr_image('same').point(lambda value: 255 - value)
-        opaque = self.qr_image('opaque')
+        mask = self.qr_image("same").point(lambda value: 255 - value)
+        opaque = self.qr_image("opaque")
         width, height = mask.size
-        sheet = Image.new('RGBA', (2 * width + opaque.width, max(height, opaque.height)))
-        for index, color in enumerate(('black', 'white')):
-            label = Image.new('RGBA', mask.size, color)
+        sheet = Image.new("RGBA", (2 * width + opaque.width, max(height, opaque.height)))
+        for index, color in enumerate(("black", "white")):
+            label = Image.new("RGBA", mask.size, color)
             label.putalpha(mask)
             sheet.paste(label, (index * width, 0))
-        sheet.paste(opaque.convert('RGBA'), (2 * width, 0))
-        path = self.directory / 'mixed-transparent-sheet.png'
+        sheet.paste(opaque.convert("RGBA"), (2 * width, 0))
+        path = self.directory / "mixed-transparent-sheet.png"
         sheet.save(path)
 
-        self.assertCountEqual(decode_qr(path), ['same', 'same', 'opaque'])
-        result = self.run_cli('--count', '--expect-count', 3, path)
-        self.assertEqual((result.returncode, result.stdout), (0, '3\n'), result.stderr)
-        result = self.run_cli('--count', '--unique', path)
-        self.assertEqual((result.returncode, result.stdout), (0, '2\n'), result.stderr)
+        self.assertCountEqual(decode_qr(path), ["same", "same", "opaque"])
+        result = self.run_cli("--count", "--expect-count", 3, path)
+        self.assertEqual((result.returncode, result.stdout), (0, "3\n"), result.stderr)
+        result = self.run_cli("--count", "--unique", path)
+        self.assertEqual((result.returncode, result.stdout), (0, "2\n"), result.stderr)
 
     def test_rotated_jpeg_json_output(self):
-        result = self.run_cli('--json', self.jpeg)
+        result = self.run_cli("--json", self.jpeg)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [PAYLOAD])
 
     def test_null_output_preserves_embedded_line_breaks(self):
-        payload = 'first line\nدوم'
-        path = self.directory / 'multiline.png'
+        payload = "first line\nدوم"
+        path = self.directory / "multiline.png"
         self.qr_image(payload).save(path)
         result = subprocess.run(
-            [sys.executable, '-B', str(SCRIPT), '--null', str(path)],
-            capture_output=True, timeout=15,
-            env={**os.environ, 'PYTHONIOENCODING': 'ascii'},
+            [sys.executable, "-B", str(SCRIPT), "--null", str(path)],
+            capture_output=True,
+            timeout=15,
+            env={**os.environ, "PYTHONIOENCODING": "ascii"},
         )
-        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, payload.encode() + b'\0', b''))
+        self.assertEqual(
+            (result.returncode, result.stdout, result.stderr), (0, payload.encode() + b"\0", b"")
+        )
 
     def test_json_preserves_unicode_in_an_ascii_pipeline(self):
         result = subprocess.run(
-            [sys.executable, '-B', str(SCRIPT), '--json', str(self.png)],
-            capture_output=True, encoding='ascii', timeout=15,
-            env={**os.environ, 'PYTHONIOENCODING': 'ascii'},
+            [sys.executable, "-B", str(SCRIPT), "--json", str(self.png)],
+            capture_output=True,
+            encoding="ascii",
+            timeout=15,
+            env={**os.environ, "PYTHONIOENCODING": "ascii"},
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [PAYLOAD])
 
     def test_text_output_reports_unrepresentable_unicode(self):
         result = subprocess.run(
-            [sys.executable, '-B', str(SCRIPT), str(self.png)],
-            capture_output=True, encoding='ascii', timeout=15,
-            env={**os.environ, 'PYTHONIOENCODING': 'ascii'},
+            [sys.executable, "-B", str(SCRIPT), str(self.png)],
+            capture_output=True,
+            encoding="ascii",
+            timeout=15,
+            env={**os.environ, "PYTHONIOENCODING": "ascii"},
         )
-        self.assertEqual((result.returncode, result.stdout), (2, ''))
-        self.assertIn('Use --json', result.stderr)
+        self.assertEqual((result.returncode, result.stdout), (2, ""))
+        self.assertIn("Use --json", result.stderr)
 
     def test_expect_text_requires_an_exact_match_without_echoing_mismatches(self):
-        matched = self.run_cli('--json', '--expect-text', PAYLOAD, self.png)
+        matched = self.run_cli("--json", "--expect-text", PAYLOAD, self.png)
         self.assertEqual(matched.returncode, 0)
         self.assertEqual(json.loads(matched.stdout), [PAYLOAD])
-        mismatched = self.run_cli('--count', '--expect-text', PAYLOAD + ' ', self.png)
-        self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ''))
+        mismatched = self.run_cli("--count", "--expect-text", PAYLOAD + " ", self.png)
+        self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ""))
         self.assertNotIn(PAYLOAD, mismatched.stderr)
 
     def test_expected_payload_file_preserves_whitespace(self):
-        expected = self.directory / 'expected.txt'
-        expected.write_bytes(PAYLOAD.encode('utf-8'))
-        matched = self.run_cli('--count', '--expect-file', expected, self.png)
-        self.assertEqual((matched.returncode, matched.stdout), (0, '1\n'))
-        expected.write_bytes((PAYLOAD + '\n').encode('utf-8'))
-        mismatched = self.run_cli('--count', '--expect-file', expected, self.png)
-        self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ''))
+        expected = self.directory / "expected.txt"
+        expected.write_bytes(PAYLOAD.encode("utf-8"))
+        matched = self.run_cli("--count", "--expect-file", expected, self.png)
+        self.assertEqual((matched.returncode, matched.stdout), (0, "1\n"))
+        expected.write_bytes((PAYLOAD + "\n").encode("utf-8"))
+        mismatched = self.run_cli("--count", "--expect-file", expected, self.png)
+        self.assertEqual((mismatched.returncode, mismatched.stdout), (1, ""))
         self.assertNotIn(PAYLOAD, mismatched.stderr)
 
     def test_exact_text_validation_distinguishes_control_characters_from_markers(self):
@@ -155,136 +163,149 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(json.loads(match.stdout), ["before\0after"])
 
     def test_missing_expected_file_reports_a_file_access_error(self):
-        result = self.run_cli('--json', '--expect-file', self.directory / 'missing.txt', self.png)
-        self.assertEqual((result.returncode, result.stdout), (2, ''))
-        self.assertIn('Could not open the expected payload file', result.stderr)
+        result = self.run_cli("--json", "--expect-file", self.directory / "missing.txt", self.png)
+        self.assertEqual((result.returncode, result.stdout), (2, ""))
+        self.assertIn("Could not open the expected payload file", result.stderr)
 
     def test_invalid_expected_file_keeps_json_output_empty(self):
-        expected = self.directory / 'expected.txt'
-        expected.write_bytes(b'\xff')
-        result = self.run_cli('--json', '--expect-file', expected, self.png)
-        self.assertEqual((result.returncode, result.stdout), (2, ''))
-        self.assertIn('UTF-8', result.stderr)
+        expected = self.directory / "expected.txt"
+        expected.write_bytes(b"\xff")
+        result = self.run_cli("--json", "--expect-file", expected, self.png)
+        self.assertEqual((result.returncode, result.stdout), (2, ""))
+        self.assertIn("UTF-8", result.stderr)
 
     def test_utf8_json_round_trips_control_characters_in_a_payload(self):
         payload = 'line 1\nline 2\tquoted: "yes"'
-        image = self.directory / 'control-text.png'
+        image = self.directory / "control-text.png"
         self.qr_image(payload).save(image)
-        result = self.run_cli('--json', image)
+        result = self.run_cli("--json", image)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [payload])
 
     def test_stdin_requires_a_pipe_or_redirection_in_a_terminal(self):
-        with patch('scan_qr.sys.stdin.isatty', return_value=True), redirect_stderr(StringIO()) as error:
+        with (
+            patch("scan_qr.sys.stdin.isatty", return_value=True),
+            redirect_stderr(StringIO()) as error,
+        ):
             with self.assertRaises(SystemExit) as result:
-                main(['--json', '-'])
+                main(["--json", "-"])
         self.assertEqual(result.exception.code, 2)
-        self.assertIn('Pipe or redirect an image', error.getvalue())
+        self.assertIn("Pipe or redirect an image", error.getvalue())
 
     def test_image_from_pipe(self):
         result = subprocess.run(
-            [sys.executable, '-B', str(SCRIPT), '--json', '-'],
-            input=self.png.read_bytes(), capture_output=True, timeout=15,
+            [sys.executable, "-B", str(SCRIPT), "--json", "-"],
+            input=self.png.read_bytes(),
+            capture_output=True,
+            timeout=15,
         )
-        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8'))
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8"))
         self.assertEqual(json.loads(result.stdout), [PAYLOAD])
 
     def test_json_preserves_multiple_codes_and_embedded_line_breaks(self):
-        payloads = ('first line\nsecond line', PAYLOAD)
+        payloads = ("first line\nsecond line", PAYLOAD)
         left, right = (self.qr_image(payload) for payload in payloads)
         gap = 64
-        image = Image.new('L', (left.width + gap + right.width, max(left.height, right.height)), 255)
+        image = Image.new(
+            "L", (left.width + gap + right.width, max(left.height, right.height)), 255
+        )
         image.paste(left, (0, 0))
         image.paste(right, (left.width + gap, 0))
-        path = self.directory / 'multiple codes.png'
+        path = self.directory / "multiple codes.png"
         image.save(path)
 
-        result = self.run_cli('--json', path)
+        result = self.run_cli("--json", path)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stderr, '')
+        self.assertEqual(result.stderr, "")
         self.assertCountEqual(json.loads(result.stdout), payloads)
 
-        strict = self.run_cli('--json', '--require-single', path)
-        self.assertEqual((strict.returncode, strict.stdout), (1, ''))
-        self.assertIn('Found 2.', strict.stderr)
+        strict = self.run_cli("--json", "--require-single", path)
+        self.assertEqual((strict.returncode, strict.stdout), (1, ""))
+        self.assertIn("Found 2.", strict.stderr)
 
     def test_invalid_image_from_pipe_uses_stderr(self):
         result = subprocess.run(
-            [sys.executable, '-B', str(SCRIPT), '--json', '-'],
-            input=b'not an image', capture_output=True, timeout=15,
+            [sys.executable, "-B", str(SCRIPT), "--json", "-"],
+            input=b"not an image",
+            capture_output=True,
+            timeout=15,
         )
         self.assertEqual(result.returncode, 2)
-        self.assertEqual(result.stdout, b'')
-        self.assertIn(b'Could not read the image', result.stderr)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"Could not read the image", result.stderr)
 
     def test_unique_combines_repeated_payloads_after_checking_the_detection_count(self):
         code = self.qr_image(PAYLOAD)
-        canvas = Image.new('L', (code.width * 2 + 64, code.height), 255)
+        canvas = Image.new("L", (code.width * 2 + 64, code.height), 255)
         canvas.paste(code, (0, 0))
         canvas.paste(code, (code.width + 64, 0))
-        path = self.directory / 'repeated.png'
+        path = self.directory / "repeated.png"
         canvas.save(path)
-        self.assertEqual(self.run_cli('--count', path).stdout, '2\n')
-        self.assertEqual(self.run_cli('--count', '--unique', path).stdout, '1\n')
-        strict = self.run_cli('--require-single', '--unique', path)
+        self.assertEqual(self.run_cli("--count", path).stdout, "2\n")
+        self.assertEqual(self.run_cli("--count", "--unique", path).stdout, "1\n")
+        strict = self.run_cli("--require-single", "--unique", path)
         self.assertEqual(strict.returncode, 1)
 
     def test_count_is_successful_for_a_readable_image_with_or_without_a_code(self):
-        for image, expected in ((self.png, '1\n'), (self.blank, '0\n')):
+        for image, expected in ((self.png, "1\n"), (self.blank, "0\n")):
             with self.subTest(image=image.name):
-                result = self.run_cli('--count', image)
-                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, expected, ''))
+                result = self.run_cli("--count", image)
+                self.assertEqual(
+                    (result.returncode, result.stdout, result.stderr), (0, expected, "")
+                )
 
     def test_expect_count_handles_empty_and_nonempty_images(self):
-        blank = self.run_cli('--count', '--expect-count', '0', self.blank)
-        self.assertEqual((blank.returncode, blank.stdout), (0, '0\n'))
-        blank_json = self.run_cli('--json', '--expect-count', '0', self.blank)
-        self.assertEqual((blank_json.returncode, blank_json.stdout), (0, '[]\n'))
-        mismatch = self.run_cli('--json', '--expect-count', '2', self.png)
-        self.assertEqual((mismatch.returncode, mismatch.stdout), (1, ''))
-        self.assertIn('Found 1.', mismatch.stderr)
+        blank = self.run_cli("--count", "--expect-count", "0", self.blank)
+        self.assertEqual((blank.returncode, blank.stdout), (0, "0\n"))
+        blank_json = self.run_cli("--json", "--expect-count", "0", self.blank)
+        self.assertEqual((blank_json.returncode, blank_json.stdout), (0, "[]\n"))
+        mismatch = self.run_cli("--json", "--expect-count", "2", self.png)
+        self.assertEqual((mismatch.returncode, mismatch.stdout), (1, ""))
+        self.assertIn("Found 1.", mismatch.stderr)
 
     def test_count_and_json_are_mutually_exclusive(self):
-        result = self.run_cli('--count', '--json', self.png)
+        result = self.run_cli("--count", "--json", self.png)
         self.assertEqual(result.returncode, 2)
-        self.assertEqual(result.stdout, '')
+        self.assertEqual(result.stdout, "")
 
     def test_require_single_allows_one_result_and_rejects_zero(self):
-        one = self.run_cli('--require-single', '--json', self.png)
+        one = self.run_cli("--require-single", "--json", self.png)
         self.assertEqual(one.returncode, 0)
         self.assertEqual(json.loads(one.stdout), [PAYLOAD])
-        none = self.run_cli('--require-single', '--count', self.blank)
-        self.assertEqual((none.returncode, none.stdout), (1, ''))
-        self.assertIn('Found 0.', none.stderr)
+        none = self.run_cli("--require-single", "--count", self.blank)
+        self.assertEqual((none.returncode, none.stdout), (1, ""))
+        self.assertIn("Found 0.", none.stderr)
 
     def test_allow_empty_emits_an_empty_json_array(self):
-        result = self.run_cli('--json', '--allow-empty', self.blank)
-        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '[]\n', ''))
+        result = self.run_cli("--json", "--allow-empty", self.blank)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "[]\n", ""))
 
     def test_allow_empty_requires_json_without_single_result_mode(self):
-        for flags in (('--allow-empty',), ('--allow-empty', '--json', '--require-single')):
+        for flags in (("--allow-empty",), ("--allow-empty", "--json", "--require-single")):
             with self.subTest(flags=flags):
                 self.assertEqual(self.run_cli(*flags, self.blank).returncode, 2)
 
     def test_invalid_empty_mode_precedes_reading_expected_file(self):
-        result = self.run_cli('--allow-empty', '--expect-file', self.directory / 'missing.txt', self.png)
-        self.assertEqual((result.returncode, result.stdout), (2, ''))
-        self.assertIn('--allow-empty requires --json', result.stderr)
+        result = self.run_cli(
+            "--allow-empty", "--expect-file", self.directory / "missing.txt", self.png
+        )
+        self.assertEqual((result.returncode, result.stdout), (2, ""))
+        self.assertIn("--allow-empty requires --json", result.stderr)
 
     def test_image_without_qr(self):
-        result = self.run_cli('--json', self.blank)
+        result = self.run_cli("--json", self.blank)
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stdout, '')
-        self.assertIn('No readable QR code', result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("No readable QR code", result.stderr)
 
     def test_ignores_non_qr_barcode(self):
-        path = self.directory / 'code128.png'
-        self.barcode_image('123456', zxingcpp.BarcodeFormat.Code128).save(path)
+        path = self.directory / "code128.png"
+        self.barcode_image("123456", zxingcpp.BarcodeFormat.Code128).save(path)
 
-        result = self.run_cli('--json', path)
+        result = self.run_cli("--json", path)
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stdout, '')
-        self.assertIn('No readable QR code', result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("No readable QR code", result.stderr)
 
     def test_selects_an_image_frame_without_exporting_it(self):
         code = self.qr_image(PAYLOAD)
@@ -303,7 +324,9 @@ class ScanQRTests(unittest.TestCase):
         first, second = self.qr_image("first"), self.qr_image("other")
         blank = Image.new("L", first.size, 255)
         path = self.directory / "all-frames.gif"
-        first.save(path, save_all=True, append_images=[blank, second, first], duration=100, optimize=False)
+        first.save(
+            path, save_all=True, append_images=[blank, second, first], duration=100, optimize=False
+        )
         self.assertEqual(decode_qr(path, frame=None), ["first", "other", "first"])
         result = self.run_cli("--all-frames", "--json", "--unique", path)
         self.assertEqual((result.returncode, json.loads(result.stdout)), (0, ["first", "other"]))
@@ -325,7 +348,9 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual(decode_qr_bytes(image), [payload])
         result = self.run_cli("--base64-json", image)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual([base64.b64decode(value) for value in json.loads(result.stdout)], [payload])
+        self.assertEqual(
+            [base64.b64decode(value) for value in json.loads(result.stdout)], [payload]
+        )
         empty = self.run_cli("--base64-json", "--allow-empty", self.blank)
         self.assertEqual((empty.returncode, empty.stdout), (0, "[]\n"))
 
@@ -356,10 +381,10 @@ class ScanQRTests(unittest.TestCase):
         self.assertIn("--base64-json", result.stderr)
 
     def test_missing_file(self):
-        result = self.run_cli(self.directory / 'missing.png')
+        result = self.run_cli(self.directory / "missing.png")
         self.assertEqual(result.returncode, 2)
-        self.assertEqual(result.stdout, '')
-        self.assertIn('Could not read the image', result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("Could not read the image", result.stderr)
 
     def test_version_does_not_require_an_image(self):
         result = self.run_cli("--version")
@@ -367,6 +392,7 @@ class ScanQRTests(unittest.TestCase):
 
     def test_payload_digest_can_validate_a_binary_label(self):
         import hashlib
+
         payload = b"\x00\xffhello"
         image = self.directory / "digest.png"
         self.qr_image(payload).save(image)
@@ -408,6 +434,16 @@ class ScanQRTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (0, "2\n"), result.stderr)
         self.assertEqual(self.run_cli("--count", "--unique", path).stdout, "1\n")
 
+    def test_image_path_rejects_non_regular_files(self):
+        with self.assertRaises(OSError):
+            decode_qr(self.directory)
+        if hasattr(os, "mkfifo"):
+            path = self.directory / "image-fifo"
+            os.mkfifo(path)
+            result = self.run_cli(path)
+            self.assertEqual((result.returncode, result.stdout), (2, ""))
+            self.assertIn("regular image file", result.stderr)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     unittest.main()
